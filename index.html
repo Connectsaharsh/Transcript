@@ -136,7 +136,7 @@
         <select id="workFilter" onchange="renderInterviews()"><option value="">All work experience</option><option>Fresher</option><option>0–1 year</option><option>1–2 years</option><option>2–3 years</option><option>3+ years</option></select>
         <button class="btn secondary" onclick="resetFilters()">Reset</button>
       </div>
-      <p class="results-meta" id="resultsMeta">Showing sample experiences</p>
+      <p class="results-meta" id="resultsMeta">Loading published interview experiences…</p>
       <div class="cards" id="interviewCards"></div>
     </div>
   </section>
@@ -202,14 +202,7 @@
 </div>
 
 <script>
-const interviews = [
- {id:1,name:"Engineering graduate · Fresher",school:"IIM Ahmedabad",degree:"Engineering",discipline:"Metallurgical Engineering",college:"NIT Srinagar",cat:"99.1",work:"Fresher",year:"2026",tags:["Academics","HR","Why MBA"],summary:"Illustrative sample profile. Transcript content will be added after verification."},
- {id:2,name:"Commerce graduate · 18 months experience",school:"FMS Delhi",degree:"BCom",discipline:"Commerce",college:"Delhi University",cat:"98.7",work:"1–2 years",year:"2026",tags:["Finance","Work experience","HR"],summary:"Illustrative sample profile. Transcript content will be added after verification."},
- {id:3,name:"BBA graduate · Fresher",school:"IIM Bangalore",degree:"BBA",discipline:"Business Administration",college:"Christ University",cat:"97.8",work:"Fresher",year:"2025",tags:["Marketing","Current affairs","HR"],summary:"Illustrative sample profile. Transcript content will be added after verification."},
- {id:4,name:"Science graduate · 2 years experience",school:"IIM Calcutta",degree:"BSc",discipline:"Mathematics",college:"University of Mumbai",cat:"99.3",work:"2–3 years",year:"2026",tags:["Quantitative aptitude","Work experience"],summary:"Illustrative sample profile. Transcript content will be added after verification."},
- {id:5,name:"Arts graduate · Fresher",school:"XLRI Jamshedpur",degree:"BA",discipline:"Economics",college:"Loyola College",cat:"96.9",work:"Fresher",year:"2025",tags:["Economics","HR","Current affairs"],summary:"Illustrative sample profile. Transcript content will be added after verification."},
- {id:6,name:"Engineering graduate · 3 years experience",school:"SPJIMR Mumbai",degree:"Engineering",discipline:"Computer Science",college:"VIT",cat:"97.2",work:"3+ years",year:"2026",tags:["Technology","Leadership","Work experience"],summary:"Illustrative sample profile. Transcript content will be added after verification."}
-];
+const interviews = [];
 const subjects=[
  ["₹","Finance","Accounting, corporate finance, valuation and financial markets."],
  ["◈","Marketing","Consumer behaviour, STP, branding and marketing strategy."],
@@ -227,7 +220,7 @@ function fillFilters(){
 function renderInterviews(){
  const q=search.value.toLowerCase(),s=schoolFilter.value,d=degreeFilter.value,w=workFilter.value;
  const list=interviews.filter(x=>(!s||x.school===s)&&(!d||x.degree===d)&&(!w||x.work===w)&&(!q||[x.name,x.school,x.degree,x.discipline,x.college,...x.tags].join(" ").toLowerCase().includes(q)));
- resultsMeta.textContent=`Showing ${list.length} of ${interviews.length} illustrative sample experiences`;
+ resultsMeta.textContent=`Showing ${list.length} published interview experience(s)`;
  interviewCards.innerHTML=list.length?list.map(x=>`<article class="card" onclick="showDetail(${x.id})"><span class="pill">${x.school}</span><h3>${x.name}</h3><p>${x.degree} · ${x.discipline}</p><p>${x.college}</p><p>CAT ${x.cat} percentile · ${x.work} · ${x.year}</p><div class="tags">${x.tags.map(t=>`<span class="tag">${t}</span>`).join("")}</div></article>`).join(""):`<div class="empty">No matching profiles. Try changing or clearing your filters.</div>`;
 }
 function resetFilters(){search.value=schoolFilter.value=degreeFilter.value=workFilter.value="";renderInterviews()}
@@ -238,13 +231,12 @@ function renderSchools(){
 function renderSubjects(){subjectGrid.innerHTML=subjects.map(x=>`<article class="subject"><div class="symbol">${x[0]}</div><h3>${x[1]}</h3><p>${x[2]}</p></article>`).join("")}
 function showDetail(id){
  const x=interviews.find(y=>y.id===id);detailTitle.textContent=x.school;
- detailContent.innerHTML=`<p class="sub">${x.summary}</p><div class="detail-list"><div class="detail"><small>Candidate profile</small>${x.name}</div><div class="detail"><small>Undergraduate</small>${x.degree} · ${x.discipline}</div><div class="detail"><small>College</small>${x.college}</div><div class="detail"><small>CAT percentile</small>${x.cat}</div><div class="detail"><small>Work experience</small>${x.work}</div><div class="detail"><small>Interview year</small>${x.year}</div></div><div class="notice">This is illustrative sample data, not a verified candidate transcript. Real interview content will appear here once reviewed and published.</div>`;
+ detailContent.innerHTML=`<p class="sub">${x.summary}</p><div class="detail-list"><div class="detail"><small>Candidate profile</small>${x.name}</div><div class="detail"><small>Undergraduate</small>${x.degree} · ${x.discipline}</div><div class="detail"><small>College</small>${x.college}</div><div class="detail"><small>CAT percentile</small>${x.cat}</div><div class="detail"><small>Work experience</small>${x.work}</div><div class="detail"><small>Interview year</small>${x.year}</div></div><div class="notice"></div>`;
  detailModal.classList.add("show");
 }
 function openSubmit(){submitModal.classList.add("show")}
 function closeModal(id){document.getElementById(id).classList.remove("show")}
 function backdropClose(e,id){if(e.target.id===id)closeModal(id)}
-function demoSubmit(e){e.preventDefault();alert("This is a visual prototype. Your information has not been sent or saved. We will connect a real submission destination before launch.");}
 fillFilters();renderInterviews();renderSchools();renderSubjects();
 </script>
 
