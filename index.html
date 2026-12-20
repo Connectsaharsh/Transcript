@@ -165,7 +165,13 @@
   </section>
 </main>
 
-<footer><div class="container">© 2026 MBA Interview Prep · An independent learning resource for MBA aspirants. Sample entries are illustrative and not verified interview transcripts.</div></footer>
+<footer><div class="container" style="display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap">© 2026 MBA Interview Prep · An independent learning resource for MBA aspirants. <button class="btn secondary" onclick="openAdmin()" style="padding:7px 12px;font-size:12px">Admin</button></div></footer>
+<div class="modal-backdrop" id="adminModal" onclick="backdropClose(event,'adminModal')">
+ <div class="modal"><div class="modal-head"><div><div class="eyebrow">Site management</div><h2 style="font-size:25px">Admin dashboard</h2></div><button class="close" onclick="closeModal('adminModal')">×</button></div>
+ <div id="adminLoginArea"><p class="sub">Sign in with the administrator account created in Supabase.</p><div class="field"><label>Email</label><input id="adminEmail" type="email" autocomplete="username"></div><div class="field"><label>Password</label><input id="adminPassword" type="password" autocomplete="current-password"></div><button class="btn" onclick="adminLogin()">Sign in</button><p id="adminMessage" class="sub" style="margin-top:12px"></p></div>
+ <div id="adminDashboard" style="display:none"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><p class="sub">Pending submissions</p><button class="btn secondary" onclick="adminLogout()">Sign out</button></div><div id="pendingSubmissions"></div><hr style="border:0;border-top:1px solid var(--line);margin:20px 0"><h3 style="color:var(--navy)">Published interviews</h3><div id="publishedAdminList"></div></div>
+ </div>
+</div>
 
 <div class="modal-backdrop" id="detailModal" onclick="backdropClose(event,'detailModal')">
   <div class="modal"><div class="modal-head"><div><div class="eyebrow">Interview experience</div><h2 id="detailTitle" style="font-size:25px">Candidate profile</h2></div><button class="close" onclick="closeModal('detailModal')">×</button></div><div id="detailContent"></div></div>
@@ -174,23 +180,23 @@
 <div class="modal-backdrop" id="submitModal" onclick="backdropClose(event,'submitModal')">
   <div class="modal">
     <div class="modal-head"><div><div class="eyebrow">Contribute to the community</div><h2 style="font-size:25px">Submit your experience</h2></div><button class="close" onclick="closeModal('submitModal')">×</button></div>
-    <div class="notice"><strong>Prototype form:</strong> This demo is not connected to a submission inbox yet. Before publishing, we will connect this form to Google Forms/Sheets or a secure database so submissions reach the site administrator for review. Nothing submitted here is transmitted.</div>
-    <form onsubmit="demoSubmit(event)">
+    <div class="notice"><strong>Review before publication:</strong> Your experience will be sent to the administrator for review. It will not appear publicly unless approved.
+    <form id="transcriptForm" onsubmit="submitTranscript(event)">
       <div class="form-grid">
-        <div class="field"><label>Your name (or anonymous name)</label><input required placeholder="e.g. Anonymous candidate"></div>
-        <div class="field"><label>Email (optional)</label><input type="email" placeholder="you@example.com"></div>
-        <div class="field"><label>B-school</label><input required placeholder="e.g. IIM Lucknow"></div>
-        <div class="field"><label>Admission year</label><input placeholder="e.g. 2026"></div>
-        <div class="field"><label>Undergraduate degree</label><input placeholder="e.g. B.Tech"></div>
-        <div class="field"><label>Specialisation / discipline</label><input placeholder="e.g. Mechanical Engineering"></div>
-        <div class="field"><label>Graduation college</label><input placeholder="College / university"></div>
-        <div class="field"><label>CAT percentile</label><input placeholder="e.g. 98.4"></div>
-        <div class="field"><label>Work experience</label><input placeholder="e.g. 18 months"></div>
-        <div class="field"><label>Industry</label><input placeholder="e.g. Manufacturing"></div>
-        <div class="field full"><label>Interview experience / transcript</label><textarea rows="6" required placeholder="Share the questions, discussion and your experience..."></textarea></div>
+        <div class="field"><label>Your name (or anonymous name)</label><input id="candidateName" required placeholder="e.g. Anonymous candidate"></div>
+        <div class="field"><label>Email (optional)</label><input id="candidateEmail" type="email" placeholder="you@example.com"></div>
+        <div class="field"><label>B-school</label><input id="bschoolName" required placeholder="e.g. IIM Lucknow"></div>
+        <div class="field"><label>Admission year</label><input id="interviewYear" placeholder="e.g. 2026"></div>
+        <div class="field"><label>Undergraduate degree</label><input id="gradDegree" placeholder="e.g. B.Tech"></div>
+        <div class="field"><label>Specialisation / discipline</label><input id="gradSpecialisation" placeholder="e.g. Mechanical Engineering"></div>
+        <div class="field"><label>Graduation college</label><input id="gradCollege" placeholder="College / university"></div>
+        <div class="field"><label>CAT percentile</label><input id="catPercentile" placeholder="e.g. 98.4"></div>
+        <div class="field"><label>Work experience</label><input id="workExperience" placeholder="e.g. 18 months"></div>
+        <div class="field"><label>Industry</label><input id="industry" placeholder="e.g. Manufacturing"></div>
+        <div class="field full"><label>Interview experience / transcript</label><textarea id="transcriptText" rows="6" required placeholder="Share the questions, discussion and your experience..."></textarea></div>
         <div class="field full"><label><input type="checkbox" required style="width:auto;margin-right:7px">I confirm this is my experience and agree to its review before publication.</label></div>
       </div>
-      <button class="btn" type="submit">Preview submission</button>
+      <button class="btn" id="submitButton" type="submit">Submit for review</button>
     </form>
   </div>
 </div>
@@ -241,5 +247,95 @@ function backdropClose(e,id){if(e.target.id===id)closeModal(id)}
 function demoSubmit(e){e.preventDefault();alert("This is a visual prototype. Your information has not been sent or saved. We will connect a real submission destination before launch.");}
 fillFilters();renderInterviews();renderSchools();renderSubjects();
 </script>
+
+<script>
+const SB_URL = "https://xpowstahytreztzkjvol.supabase.co";
+const SB_KEY = "sb_publishable__gP9ioVef2XZJa29fF8pAA_fDH7tOAz";
+let sbToken = null, sbUser = null, liveRows = [];
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function sbRequest(path, options={}) {
+ const headers = {"apikey":SB_KEY,"Content-Type":"application/json",...(options.headers||{})};
+ if(options.auth) headers.Authorization = "Bearer " + (sbToken || SB_KEY);
+ const response = await fetch(SB_URL + path,{...options,headers});
+ const body = await response.text();
+ let data; try { data = body ? JSON.parse(body) : null; } catch { data = body; }
+ if(!response.ok) throw new Error(data?.message || data?.msg || data?.hint || body || "Request failed");
+ return data;
+}
+async function loadPublicInterviews(){
+ try {
+  const rows = await sbRequest("/rest/v1/interviews?select=*,bschools(name)&is_published=eq.true&order=created_at.desc");
+  liveRows = rows.map((r,i)=>({id:"db"+r.id,dbid:r.id,name:r.candidate_name || "Candidate",school:r.bschools?.name || "B-school",degree:r.graduation_degree || "Not specified",discipline:r.graduation_specialisation || "",college:r.graduation_college || "Not specified",cat:r.cat_percentile ?? "—",work:r.work_experience || "Not specified",year:r.interview_year || "—",tags:r.tags || [],summary:Array.isArray(r.transcript)?r.transcript.map(t=>t.text||"").join("\n\n"):typeof r.transcript==="string"?r.transcript:JSON.stringify(r.transcript||"")}));
+  interviews.splice(0,interviews.length,...liveRows);
+  schoolFilter.innerHTML='<option value="">All B-schools</option>';
+  degreeFilter.innerHTML='<option value="">All UG degrees</option>';
+  fillFilters(); renderInterviews(); renderSchools();
+  resultsMeta.textContent = "Showing " + interviews.length + " verified published interview experience(s)";
+ } catch(err) { console.error("Could not load published interviews:",err); }
+}
+const originalShowDetail = showDetail;
+showDetail = function(id){
+ const x=interviews.find(y=>String(y.id)===String(id)); if(!x) return;
+ detailTitle.textContent=x.school;
+ detailContent.innerHTML='<p class="sub">'+esc(x.name)+'</p><div class="detail-list"><div class="detail"><small>Undergraduate</small>'+esc(x.degree)+' · '+esc(x.discipline)+'</div><div class="detail"><small>College</small>'+esc(x.college)+'</div><div class="detail"><small>CAT percentile</small>'+esc(x.cat)+'</div><div class="detail"><small>Work experience</small>'+esc(x.work)+'</div><div class="detail"><small>Interview year</small>'+esc(x.year)+'</div></div><h3 style="color:var(--navy)">Interview transcript</h3><div style="white-space:pre-wrap;line-height:1.8">'+esc(x.summary)+'</div>'+(x.tags?.length?'<div class="tags" style="margin-top:16px">'+x.tags.map(t=>'<span class="tag">'+esc(t)+'</span>').join("")+'</div>':"");
+ detailModal.classList.add("show");
+};
+async function submitTranscript(e){
+ e.preventDefault();
+ const btn=document.getElementById("submitButton"); btn.disabled=true; btn.textContent="Submitting…";
+ try {
+  const val=id=>document.getElementById(id).value.trim();
+  const payload={candidate_name:val("candidateName"),email:val("candidateEmail")||null,bschool_name:val("bschoolName"),interview_year:val("interviewYear")||null,graduation_degree:val("gradDegree")||null,graduation_specialisation:val("gradSpecialisation")||null,graduation_college:val("gradCollege")||null,cat_percentile:val("catPercentile")?Number(val("catPercentile")):null,work_experience:val("workExperience")||null,industry:val("industry")||null,transcript:[{text:val("transcriptText")}],permission_to_publish:true,status:"pending"};
+  await sbRequest("/rest/v1/submissions",{method:"POST",headers:{"Prefer":"return=minimal"},body:JSON.stringify(payload)});
+  alert("Thank you! Your transcript has been submitted for review. It will not be published automatically.");
+  document.getElementById("transcriptForm").reset(); closeModal("submitModal");
+ } catch(err) { alert("Submission could not be sent: "+err.message+". Please try again later."); }
+ finally {btn.disabled=false;btn.textContent="Submit for review";}
+}
+function openAdmin(){document.getElementById("adminModal").classList.add("show");}
+async function adminLogin(){
+ const msg=document.getElementById("adminMessage"); msg.textContent="Signing in…";
+ try{
+  const result=await sbRequest("/auth/v1/token?grant_type=password",{method:"POST",body:JSON.stringify({email:document.getElementById("adminEmail").value.trim(),password:document.getElementById("adminPassword").value})});
+  sbToken=result.access_token; sbUser=result.user;
+  const check=await sbRequest("/rest/v1/rpc/is_admin",{method:"POST",auth:true,body:"{}"});
+  if(check!==true) throw new Error("This account is not authorised as an administrator. Check the admin_users entry in Supabase.");
+  document.getElementById("adminLoginArea").style.display="none"; document.getElementById("adminDashboard").style.display="block"; await loadAdminData();
+ }catch(err){sbToken=null;msg.textContent=err.message;}
+}
+async function loadAdminData(){
+ const pending=await sbRequest("/rest/v1/submissions?select=*&status=eq.pending&order=submitted_at.desc",{auth:true});
+ const area=document.getElementById("pendingSubmissions");
+ area.innerHTML=pending.length?pending.map(s=>'<article class="card" style="cursor:default;margin:12px 0"><span class="pill">Pending review</span><h3>'+esc(s.bschool_name)+' · '+esc(s.candidate_name)+'</h3><p>'+esc(s.graduation_degree)+' · '+esc(s.graduation_specialisation)+' · '+esc(s.graduation_college)+'</p><p>CAT '+esc(s.cat_percentile)+' · '+esc(s.work_experience)+' · '+esc(s.interview_year)+'</p><p>'+esc(s.email||"No email provided")+'</p><div style="white-space:pre-wrap;margin:12px 0">'+esc(Array.isArray(s.transcript)?s.transcript.map(t=>t.text||"").join("\n\n"):JSON.stringify(s.transcript))+'</div><button class="btn" onclick="approveSubmission('+s.id+')">Approve & publish</button> <button class="btn secondary" onclick="rejectSubmission('+s.id+')">Reject</button></article>').join(""):'<div class="empty">No pending submissions.</div>';
+ const published=await sbRequest("/rest/v1/interviews?select=id,candidate_name,bschools(name),interview_year&is_published=eq.true&order=created_at.desc",{auth:true});
+ document.getElementById("publishedAdminList").innerHTML=published.length?published.map(p=>'<p style="padding:9px 0;border-bottom:1px solid var(--line)"><strong>'+esc(p.bschools?.name||"B-school")+'</strong> · '+esc(p.candidate_name)+' · '+esc(p.interview_year)+' <button class="btn secondary" style="padding:5px 9px;font-size:11px" onclick="unpublishInterview('+p.id+')">Unpublish</button></p>').join(""):'<p class="sub">No published interviews yet.</p>';
+}
+async function approveSubmission(id){
+ if(!confirm("Approve this submission and publish its transcript?"))return;
+ try{
+  const rows=await sbRequest("/rest/v1/submissions?id=eq."+id+"&select=*",{auth:true}); const s=rows[0]; if(!s)throw new Error("Submission not found");
+  let bs=await sbRequest("/rest/v1/bschools?select=id&name=eq."+encodeURIComponent(s.bschool_name),{auth:true});
+  let bschoolId=bs[0]?.id;
+  if(!bschoolId){const created=await sbRequest("/rest/v1/bschools",{method:"POST",auth:true,headers:{"Prefer":"return=representation"},body:JSON.stringify({name:s.bschool_name,short_name:s.bschool_name})});bschoolId=created[0].id;}
+  const interview={bschool_id:bschoolId,interview_year:s.interview_year,cat_percentile:s.cat_percentile,graduation_degree:s.graduation_degree,graduation_specialisation:s.graduation_specialisation,graduation_college:s.graduation_college,work_experience:s.work_experience,candidate_name:s.candidate_name,transcript:s.transcript,panel_details:s.panel_details,overall_experience:s.overall_experience,outcome:s.outcome,tags:s.tags||[],is_published:true};
+  await sbRequest("/rest/v1/interviews",{method:"POST",auth:true,headers:{"Prefer":"return=minimal"},body:JSON.stringify(interview)});
+  await sbRequest("/rest/v1/submissions?id=eq."+id,{method:"PATCH",auth:true,headers:{"Prefer":"return=minimal"},body:JSON.stringify({status:"approved"})});
+  await loadAdminData(); await loadPublicInterviews(); alert("Approved and published.");
+ }catch(err){alert("Could not approve: "+err.message);}
+}
+async function rejectSubmission(id){
+ if(!confirm("Reject this submission?"))return;
+ try{await sbRequest("/rest/v1/submissions?id=eq."+id,{method:"PATCH",auth:true,headers:{"Prefer":"return=minimal"},body:JSON.stringify({status:"rejected"})});await loadAdminData();}
+ catch(err){alert(err.message);}
+}
+async function unpublishInterview(id){
+ if(!confirm("Remove this interview from the public website?"))return;
+ try{await sbRequest("/rest/v1/interviews?id=eq."+id,{method:"PATCH",auth:true,headers:{"Prefer":"return=minimal"},body:JSON.stringify({is_published:false})});await loadAdminData();await loadPublicInterviews();}
+ catch(err){alert(err.message);}
+}
+function adminLogout(){sbToken=null;sbUser=null;document.getElementById("adminDashboard").style.display="none";document.getElementById("adminLoginArea").style.display="block";document.getElementById("adminPassword").value="";}
+loadPublicInterviews();
+</script>
+
 </body>
 </html>
